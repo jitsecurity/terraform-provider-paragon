@@ -6,10 +6,11 @@ import (
 	"encoding/json"
 	"fmt"
 	"io/ioutil"
-	"log"
 	"net/http"
 	"os"
 	"time"
+
+	"github.com/hashicorp/terraform-plugin-log/tflog"
 )
 
 const sessionCacheFile = "/tmp/paragon-session.json"
@@ -42,32 +43,37 @@ type cachedSession struct {
 
 // loadCachedSession attempts to load a cached session from disk.
 // Returns nil if no valid cached session exists.
-func loadCachedSession(baseURL, username string) *cachedSession {
+func loadCachedSession(ctx context.Context, baseURL, username string) *cachedSession {
 	data, err := ioutil.ReadFile(sessionCacheFile)
 	if err != nil {
+		tflog.Debug(ctx, "No cached session file found", map[string]any{"path": sessionCacheFile})
 		return nil
 	}
 
 	var session cachedSession
 	if err := json.Unmarshal(data, &session); err != nil {
+		tflog.Warn(ctx, "Failed to parse cached session file, will re-authenticate", map[string]any{"error": err.Error()})
 		return nil
 	}
 
-	// Validate the cached session matches current config
 	if session.BaseURL != baseURL || session.Username != username {
+		tflog.Debug(ctx, "Cached session does not match current config, will re-authenticate")
 		return nil
 	}
 
+	ageSeconds := time.Now().Unix() - session.CreatedAt
 	// Access tokens expire after 30min; consider stale after 25min
-	if time.Now().Unix()-session.CreatedAt > 25*60 {
+	if ageSeconds > 25*60 {
+		tflog.Info(ctx, "Cached session expired, will re-authenticate", map[string]any{"age_seconds": ageSeconds})
 		return nil
 	}
 
+	tflog.Debug(ctx, "Found valid cached session", map[string]any{"age_seconds": ageSeconds})
 	return &session
 }
 
 // saveCachedSession persists the session to disk for reuse.
-func saveCachedSession(accessToken, baseURL, username string) {
+func saveCachedSession(ctx context.Context, accessToken, baseURL, username string) {
 	session := cachedSession{
 		AccessToken: accessToken,
 		BaseURL:     baseURL,
@@ -76,28 +82,34 @@ func saveCachedSession(accessToken, baseURL, username string) {
 	}
 	data, err := json.Marshal(session)
 	if err != nil {
+		tflog.Warn(ctx, "Failed to marshal session for caching", map[string]any{"error": err.Error()})
 		return
 	}
-	_ = ioutil.WriteFile(sessionCacheFile, data, 0600)
+	if err := ioutil.WriteFile(sessionCacheFile, data, 0600); err != nil {
+		tflog.Warn(ctx, "Failed to write session cache file", map[string]any{"error": err.Error()})
+		return
+	}
+	tflog.Info(ctx, "Session cached to disk for reuse", map[string]any{"path": sessionCacheFile})
 }
 
 func (c *Client) Authenticate(ctx context.Context, username, password string) error {
 	// Try cached session first
-	if cached := loadCachedSession(c.baseURL, username); cached != nil {
-		log.Println("[PARAGON-PROVIDER] Using cached session from", sessionCacheFile)
+	if cached := loadCachedSession(ctx, c.baseURL, username); cached != nil {
+		tflog.Info(ctx, "Using cached session (skipping login)", map[string]any{"cache_file": sessionCacheFile})
 		c.accessToken = cached.AccessToken
 		c.username = username
 		c.password = password
 		return nil
 	}
 
-	log.Println("[PARAGON-PROVIDER] No valid cached session, authenticating...")
+	tflog.Info(ctx, "No valid cached session, authenticating with Paragon API...")
 	err := c.doAuthenticate(ctx, username, password, true)
 	if err != nil {
+		tflog.Error(ctx, "Authentication failed", map[string]any{"error": err.Error()})
 		return err
 	}
 
-	log.Println("[PARAGON-PROVIDER] Authentication successful")
+	tflog.Info(ctx, "Authentication successful")
 	return nil
 }
 
@@ -120,15 +132,19 @@ func (c *Client) doAuthenticate(ctx context.Context, username, password string, 
 	}
 	req.Header.Set("Content-Type", "application/json")
 
+	tflog.Debug(ctx, "Sending auth request", map[string]any{"url": url, "allow_retry": allowRetry})
+
 	resp, err := plainClient.Do(req)
 	if err != nil {
 		return err
 	}
 	defer resp.Body.Close()
 
+	tflog.Debug(ctx, "Auth response received", map[string]any{"status_code": resp.StatusCode})
+
 	if resp.StatusCode == http.StatusTooManyRequests {
 		if allowRetry {
-			log.Println("[PARAGON-PROVIDER] Got 429 (rate limited), waiting 60s before retry...")
+			tflog.Warn(ctx, "Got 429 (rate limited) on auth, waiting 60s before single retry...")
 			time.Sleep(60 * time.Second)
 			return c.doAuthenticate(ctx, username, password, false)
 		}
@@ -150,7 +166,7 @@ func (c *Client) doAuthenticate(ctx context.Context, username, password string, 
 	c.password = password
 
 	// Cache the session for reuse by other Terraform provider instances
-	saveCachedSession(c.accessToken, c.baseURL, username)
+	saveCachedSession(ctx, c.accessToken, c.baseURL, username)
 
 	return nil
 }
@@ -158,6 +174,7 @@ func (c *Client) doAuthenticate(ctx context.Context, username, password string, 
 // Logout calls POST /auth/logout to clean up the server-side session.
 func (c *Client) Logout(ctx context.Context) error {
 	if c.accessToken == "" {
+		tflog.Debug(ctx, "No access token, skipping logout")
 		return nil
 	}
 
@@ -176,9 +193,9 @@ func (c *Client) Logout(ctx context.Context) error {
 	defer resp.Body.Close()
 
 	if resp.StatusCode >= 200 && resp.StatusCode < 300 {
-		log.Printf("[PARAGON-PROVIDER] POST /auth/logout -> HTTP %d (session cleaned up)", resp.StatusCode)
+		tflog.Info(ctx, "Session logout successful", map[string]any{"status_code": resp.StatusCode})
 	} else {
-		log.Printf("[PARAGON-PROVIDER] POST /auth/logout -> HTTP %d (logout may have failed)", resp.StatusCode)
+		tflog.Warn(ctx, "Session logout may have failed", map[string]any{"status_code": resp.StatusCode})
 	}
 
 	// Remove cached session file
