@@ -3,7 +3,6 @@ package provider
 import (
 	"context"
 	"fmt"
-	"math/big"
 	"strconv"
 	"strings"
 
@@ -215,53 +214,6 @@ func (r *integrationCredentialsResource) getExtraConfigurationKeys(extraConfig t
 	return keys
 }
 
-// convertAPIValueToTerraformValue converts API response values to Terraform attribute values
-func (r *integrationCredentialsResource) convertAPIValueToTerraformValue(ctx context.Context, value interface{}) attr.Value {
-	switch v := value.(type) {
-	case string:
-		return types.StringValue(v)
-	case bool:
-		return types.BoolValue(v)
-	case float64:
-		return types.NumberValue(big.NewFloat(v))
-	case int:
-		return types.NumberValue(big.NewFloat(float64(v)))
-	case int64:
-		return types.NumberValue(big.NewFloat(float64(v)))
-	default:
-		// For unknown types, convert to string as fallback
-		return types.StringValue(fmt.Sprintf("%v", v))
-	}
-}
-
-// extractExtraConfigurationFromAPI filters API response to include only user-specified extra configuration keys
-func (r *integrationCredentialsResource) extractExtraConfigurationFromAPI(ctx context.Context, apiValues map[string]interface{}, originalKeys []string) (types.Map, error) {
-	if len(originalKeys) == 0 {
-		return types.MapNull(types.StringType), nil
-	}
-
-	filteredElements := make(map[string]attr.Value)
-
-	for _, key := range originalKeys {
-		if value, exists := apiValues[key]; exists {
-			// Convert all values to strings for simplicity
-			filteredElements[key] = types.StringValue(fmt.Sprintf("%v", value))
-		}
-	}
-
-	if len(filteredElements) == 0 {
-		return types.MapNull(types.StringType), nil
-	}
-
-	// Create map value
-	mapValue, diags := types.MapValue(types.StringType, filteredElements)
-	if diags.HasError() {
-		return types.MapNull(types.StringType), fmt.Errorf("failed to create map value: %v", diags)
-	}
-
-	return mapValue, nil
-}
-
 // preserveExtraConfigurationStructure preserves the original extra configuration structure while updating values from API
 func (r *integrationCredentialsResource) preserveExtraConfigurationStructure(ctx context.Context, originalExtraConfig types.Map, apiValues map[string]interface{}) (types.Map, error) {
 	if originalExtraConfig.IsNull() || originalExtraConfig.IsUnknown() {
@@ -287,38 +239,6 @@ func (r *integrationCredentialsResource) preserveExtraConfigurationStructure(ctx
 	mapValue, diags := types.MapValue(types.StringType, updatedElements)
 	if diags.HasError() {
 		return types.MapNull(types.StringType), fmt.Errorf("failed to create preserved map value: %v", diags)
-	}
-
-	return mapValue, nil
-}
-
-// extractAllExtraConfigurationFromAPI extracts all non-OAuth keys from API response as extra configuration
-func (r *integrationCredentialsResource) extractAllExtraConfigurationFromAPI(ctx context.Context, apiValues map[string]interface{}) (types.Map, error) {
-	// Define OAuth field names that should be excluded from extra configuration
-	oauthFieldNames := map[string]bool{
-		"clientId":     true,
-		"clientSecret": true,
-		"scopes":       true,
-	}
-
-	filteredElements := make(map[string]attr.Value)
-
-	// Extract all keys that are not OAuth fields
-	for key, value := range apiValues {
-		if !oauthFieldNames[key] {
-			// Convert all values to strings for consistency
-			filteredElements[key] = types.StringValue(fmt.Sprintf("%v", value))
-		}
-	}
-
-	if len(filteredElements) == 0 {
-		return types.MapNull(types.StringType), nil
-	}
-
-	// Create map value
-	mapValue, diags := types.MapValue(types.StringType, filteredElements)
-	if diags.HasError() {
-		return types.MapNull(types.StringType), fmt.Errorf("failed to create map value: %v", diags)
 	}
 
 	return mapValue, nil

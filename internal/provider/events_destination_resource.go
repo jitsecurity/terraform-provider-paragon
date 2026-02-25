@@ -315,6 +315,14 @@ func (r *eventsDestinationResource) Update(ctx context.Context, req resource.Upd
 		return
 	}
 
+	if plan.Email == nil && plan.Webhook == nil {
+		resp.Diagnostics.AddError(
+			"Invalid configuration",
+			"Either email or webhook block must be provided.",
+		)
+		return
+	}
+
 	// Convert events from types.List to []string
 	events := make([]string, len(plan.Events.Elements()))
 	for i, event := range plan.Events.Elements() {

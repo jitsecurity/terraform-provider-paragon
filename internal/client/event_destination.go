@@ -143,7 +143,7 @@ func (c *Client) DeleteEventDestination(ctx context.Context, projectID, eventID 
 		return nil
 	}
 
-	if resp.StatusCode != http.StatusOK {
+	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusNoContent {
 		return fmt.Errorf("failed to delete event destination with status code: %d", resp.StatusCode)
 	}
 

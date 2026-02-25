@@ -3,7 +3,7 @@ package client
 import (
 	"encoding/json"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"io/ioutil"
+	"io"
 	"net/http"
 	"regexp"
 	"strings"
@@ -96,11 +96,11 @@ func ConvertStringSliceToTypesStringSlice(slice []string) []types.String {
 }
 
 func formatErrorMessage(resp *http.Response) string {
-	body, err := ioutil.ReadAll(resp.Body)
+	defer resp.Body.Close()
+	body, err := io.ReadAll(resp.Body)
 	if err != nil {
 		return "Error occurred"
 	}
-	defer resp.Body.Close()
 
 	var errorResponse struct {
 		Message string `json:"message"`

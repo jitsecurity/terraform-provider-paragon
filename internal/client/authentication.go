@@ -5,7 +5,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"io/ioutil"
 	"net/http"
 	"os"
 	"time"
@@ -44,7 +43,7 @@ type cachedSession struct {
 // loadCachedSession attempts to load a cached session from disk.
 // Returns nil if no valid cached session exists.
 func loadCachedSession(ctx context.Context, baseURL, username string) *cachedSession {
-	data, err := ioutil.ReadFile(sessionCacheFile)
+	data, err := os.ReadFile(sessionCacheFile)
 	if err != nil {
 		tflog.Debug(ctx, "No cached session file found", map[string]any{"path": sessionCacheFile})
 		return nil
@@ -85,7 +84,7 @@ func saveCachedSession(ctx context.Context, accessToken, baseURL, username strin
 		tflog.Warn(ctx, "Failed to marshal session for caching", map[string]any{"error": err.Error()})
 		return
 	}
-	if err := ioutil.WriteFile(sessionCacheFile, data, 0600); err != nil {
+	if err := os.WriteFile(sessionCacheFile, data, 0600); err != nil {
 		tflog.Warn(ctx, "Failed to write session cache file", map[string]any{"error": err.Error()})
 		return
 	}
@@ -121,7 +120,10 @@ func (c *Client) doAuthenticate(ctx context.Context, username, password string, 
 		"username": username,
 		"password": password,
 	}
-	jsonBody, _ := json.Marshal(body)
+	jsonBody, err := json.Marshal(body)
+	if err != nil {
+		return fmt.Errorf("failed to marshal auth payload: %w", err)
+	}
 
 	// Use a plain http.Client (no retryablehttp) so we don't auto-retry on 429
 	plainClient := &http.Client{Timeout: 30 * time.Second}
