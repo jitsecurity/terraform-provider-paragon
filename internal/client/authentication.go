@@ -201,7 +201,10 @@ func (c *Client) Logout(ctx context.Context) error {
 	}
 
 	// Remove cached session file
-	_ = os.Remove(sessionCacheFile)
+	err = os.Remove(sessionCacheFile)
+	if err != nil {
+		tflog.Warn(ctx, "Failed to remove session cache file", map[string]any{"error": err.Error()})
+	}
 
 	c.accessToken = ""
 	return nil
