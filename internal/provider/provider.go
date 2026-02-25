@@ -116,50 +116,50 @@ func (p *paragonProvider) Configure(ctx context.Context, req provider.ConfigureR
 	// Create the Paragon API client
 	api := client.NewClient(baseURL)
 
-    // Authenticate with the Paragon service
-    err := api.Authenticate(ctx, config.Username.ValueString(), config.Password.ValueString())
-    if err != nil {
-        resp.Diagnostics.AddError(
-            "Unable to Authenticate with Paragon API",
-            "An unexpected error occurred when authenticating with the Paragon API. "+
-                "If the error is not clear, please contact the provider developers.\n\n"+
-                "Paragon Client Error: "+err.Error(),
-        )
-        return
-    }
+	// Authenticate with the Paragon service
+	err := api.Authenticate(ctx, config.Username.ValueString(), config.Password.ValueString())
+	if err != nil {
+		resp.Diagnostics.AddError(
+			"Unable to Authenticate with Paragon API",
+			"An unexpected error occurred when authenticating with the Paragon API. "+
+				"If the error is not clear, please contact the provider developers.\n\n"+
+				"Paragon Client Error: "+err.Error(),
+		)
+		return
+	}
 
-    // Make the Paragon client available during DataSource and Resource
-    // type Configure methods.
-    resp.DataSourceData = api
-    resp.ResourceData = api
+	// Make the Paragon client available during DataSource and Resource
+	// type Configure methods.
+	resp.DataSourceData = api
+	resp.ResourceData = api
 
 	tflog.Info(ctx, "Configured Paragon client", map[string]any{"success": true})
 }
 
 // DataSources defines the data sources implemented in the provider.
 func (p *paragonProvider) DataSources(_ context.Context) []func() datasource.DataSource {
-    return []func() datasource.DataSource{
-        NewOrganizationsDataSource,
-        NewOrganizationDataSource,
-        NewTeamsDataSource,
-        NewTeamDataSource,
-        NewIntegrationsDataSource,
-        NewWorkflowDataSource,
-        NewWorkflowsDataSource,
-    }
+	return []func() datasource.DataSource{
+		NewOrganizationsDataSource,
+		NewOrganizationDataSource,
+		NewTeamsDataSource,
+		NewTeamDataSource,
+		NewIntegrationsDataSource,
+		NewWorkflowDataSource,
+		NewWorkflowsDataSource,
+	}
 }
 
 // Resources defines the resources implemented in the provider.
 func (p *paragonProvider) Resources(_ context.Context) []func() resource.Resource {
-    return []func() resource.Resource{
-        NewProjectResource,
-        NewSDKKeysResource,
-        NewEnvironmentSecretResource,
-        NewTeamMemberResource,
-        NewCLIKeyResource,
-        NewIntegrationCredentialsResource,
-        NewIntegrationStatusResource,
-        NewEventsDestinationResource,
-        NewWorkflowDeploymentResource,
-    }
+	return []func() resource.Resource{
+		NewProjectResource,
+		NewSDKKeysResource,
+		NewEnvironmentSecretResource,
+		NewTeamMemberResource,
+		NewCLIKeyResource,
+		NewIntegrationCredentialsResource,
+		NewIntegrationStatusResource,
+		NewEventsDestinationResource,
+		NewWorkflowDeploymentResource,
+	}
 }
