@@ -13,7 +13,6 @@ import (
 	"github.com/jitsecurity/terraform-provider-paragon/internal/client"
 )
 
-// Ensure the implementation satisfies the expected interfaces.
 var (
 	_ resource.Resource              = &sdkKeysResource{}
 	_ resource.ResourceWithConfigure = &sdkKeysResource{}
