@@ -1,5 +1,5 @@
 # terraform-paragon-provider
-Wrap [paragon](https://useparagon.com) APIs with terraform resources - provider is available at https://registry.terraform.io/providers/arielb135/paragon
+Wrap [paragon](https://useparagon.com) APIs with terraform resources - provider is available at https://registry.terraform.io/providers/jitsecurity/paragon
 
 was written mostly with the help of Claude.ai
 
@@ -16,7 +16,7 @@ In order to test it, first update your `.terraformrc` file to include the follow
 ```hcl
 provider_installation {
   dev_overrides {
-      "arielb135/paragon" = "YOUR_GO_PATH_BIN_DIRECTORY"
+      "jitsecurity/paragon" = "YOUR_GO_PATH_BIN_DIRECTORY"
   }
 
   direct {}
@@ -29,7 +29,7 @@ Then you may test any terraform code you'd like, and the local binary will be us
 terraform {
   required_providers {
     paragon = {
-      source  = "arielb135/paragon"
+      source  = "jitsecurity/paragon"
       version = "1.0.1"
     }
   }

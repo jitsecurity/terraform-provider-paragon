@@ -1,4 +1,4 @@
-module github.com/arielb135/terraform-provider-paragon
+module github.com/jitsecurity/terraform-provider-paragon
 
 go 1.21
 
