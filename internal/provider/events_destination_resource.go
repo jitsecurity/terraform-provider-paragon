@@ -168,6 +168,15 @@ func (r *eventsDestinationResource) Create(ctx context.Context, req resource.Cre
 			},
 		})
 	} else if plan.Webhook != nil {
+		var apiBody *client.WebhookBody
+		apiBody, err = client.ConvertToWebhookAPIFormat(plan.Webhook.Body.ValueString())
+		if err != nil {
+			resp.Diagnostics.AddError(
+				"Error converting webhook body",
+				err.Error(),
+			)
+			return
+		}
 
 		var headers []client.WebhookHeader
 		if len(plan.Webhook.Headers) > 0 {
@@ -177,14 +186,6 @@ func (r *eventsDestinationResource) Create(ctx context.Context, req resource.Cre
 					Value: value,
 				})
 			}
-		}
-		apiBody, err := client.ConvertToWebhookAPIFormat(plan.Webhook.Body.ValueString())
-		if err != nil {
-			resp.Diagnostics.AddError(
-				"Error converting webhook body",
-				err.Error(),
-			)
-			return
 		}
 
 		eventConfig := client.EventConfiguration{
@@ -279,7 +280,7 @@ func (r *eventsDestinationResource) Read(ctx context.Context, req resource.ReadR
 			Body: types.StringValue(body),
 		}
 
-		if headers != nil && len(headers) > 0 {
+		if len(headers) > 0 {
 			state.Webhook.Headers = headers
 		} else {
 			state.Webhook.Headers = nil
@@ -341,7 +342,8 @@ func (r *eventsDestinationResource) Update(ctx context.Context, req resource.Upd
 			},
 		})
 	} else if plan.Webhook != nil {
-		apiBody, err := client.ConvertToWebhookAPIFormat(plan.Webhook.Body.ValueString())
+		var apiBody *client.WebhookBody
+		apiBody, err = client.ConvertToWebhookAPIFormat(plan.Webhook.Body.ValueString())
 		if err != nil {
 			resp.Diagnostics.AddError(
 				"Error converting webhook body",

@@ -183,14 +183,6 @@ func (r *integrationCredentialsResource) validateExtraConfiguration(ctx context.
 						integration.CustomIntegration.AuthenticationType),
 				)
 			}
-		} else {
-			// For non-custom integrations, extra configuration should be used carefully
-			// as it may interfere with the standard integration behavior
-			// This is more of a warning/informational validation
-			if len(elements) > 0 {
-				// Allow extra configuration for non-custom integrations but ensure it's documented
-				// that users should be careful with these settings
-			}
 		}
 	}
 

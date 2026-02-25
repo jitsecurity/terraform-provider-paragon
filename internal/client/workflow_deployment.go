@@ -32,7 +32,7 @@ func (c *Client) CreateWorkflowDeployment(ctx context.Context, projectID, workfl
 	if err != nil {
 		return "", err
 	}
-	defer resp.Body.Close()
+	defer closeBody(ctx, resp)
 
 	if resp.StatusCode != http.StatusCreated {
 		errorMessage := formatErrorMessage(resp)
@@ -64,7 +64,7 @@ func (c *Client) GetWorkflowDeployment(ctx context.Context, projectID, deploymen
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
+	defer closeBody(ctx, resp)
 
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("failed to get workflow deployment with status code: %d", resp.StatusCode)
@@ -92,7 +92,7 @@ func (c *Client) DeleteWorkflowDeployment(ctx context.Context, projectID, workfl
 	if err != nil {
 		return err
 	}
-	defer resp.Body.Close()
+	defer closeBody(ctx, resp)
 
 	if resp.StatusCode == http.StatusNotFound {
 		return nil
@@ -118,7 +118,7 @@ func (c *Client) GetLatestWorkflowMigration(ctx context.Context, projectID, work
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
+	defer closeBody(ctx, resp)
 
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("failed to get latest workflow migrations with status code: %d", resp.StatusCode)

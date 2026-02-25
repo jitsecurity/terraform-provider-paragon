@@ -45,7 +45,7 @@ func (c *Client) CreateCLIKey(ctx context.Context, keyName string) (*CLIKeyRespo
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
+	defer closeBody(ctx, resp)
 
 	if resp.StatusCode != http.StatusCreated {
 		return nil, fmt.Errorf("failed to create CLI key with status code: %d", resp.StatusCode)
@@ -73,7 +73,7 @@ func (c *Client) GetCLIKeys(ctx context.Context, organizationID string) ([]CLIKe
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
+	defer closeBody(ctx, resp)
 
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("failed to get CLI keys with status code: %d", resp.StatusCode)
@@ -132,7 +132,7 @@ func (c *Client) UpdateCLIKey(ctx context.Context, organizationID, keyID, newNam
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
+	defer closeBody(ctx, resp)
 
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("failed to update CLI key with status code: %d", resp.StatusCode)
@@ -160,7 +160,7 @@ func (c *Client) DeleteCLIKey(ctx context.Context, organizationID, keyID string)
 	if err != nil {
 		return err
 	}
-	defer resp.Body.Close()
+	defer closeBody(ctx, resp)
 
 	if resp.StatusCode != http.StatusOK {
 		return fmt.Errorf("failed to delete CLI key with status code: %d", resp.StatusCode)

@@ -43,7 +43,7 @@ func (c *Client) GetSDKKeys(ctx context.Context, projectID string) ([]SDKKey, er
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
+	defer closeBody(ctx, resp)
 
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("failed to get SDK keys with status code: %d", resp.StatusCode)
@@ -77,7 +77,7 @@ func (c *Client) CreateSDKKey(ctx context.Context, projectID string) (*SDKKey, e
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
+	defer closeBody(ctx, resp)
 
 	if resp.StatusCode != http.StatusCreated {
 		return nil, fmt.Errorf("failed to create SDK key with status code: %d", resp.StatusCode)
@@ -105,7 +105,7 @@ func (c *Client) DeleteSDKKey(ctx context.Context, projectID, keyID string) erro
 	if err != nil {
 		return err
 	}
-	defer resp.Body.Close()
+	defer closeBody(ctx, resp)
 
 	if resp.StatusCode == http.StatusNotFound {
 		return fmt.Errorf("failed to delete SDK key with status code: %d", resp.StatusCode)

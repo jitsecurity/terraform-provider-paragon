@@ -36,7 +36,7 @@ func (c *Client) GetOrganizations(ctx context.Context) ([]Organization, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
+	defer closeBody(ctx, resp)
 
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("failed to get organizations with status code: %d", resp.StatusCode)

@@ -140,7 +140,7 @@ func (c *Client) doAuthenticate(ctx context.Context, username, password string, 
 	if err != nil {
 		return err
 	}
-	defer resp.Body.Close()
+	defer closeBody(ctx, resp)
 
 	tflog.Debug(ctx, "Auth response received", map[string]any{"status_code": resp.StatusCode})
 
@@ -192,7 +192,7 @@ func (c *Client) Logout(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("logout request failed: %w", err)
 	}
-	defer resp.Body.Close()
+	defer closeBody(ctx, resp)
 
 	if resp.StatusCode >= 200 && resp.StatusCode < 300 {
 		tflog.Info(ctx, "Session logout successful", map[string]any{"status_code": resp.StatusCode})
