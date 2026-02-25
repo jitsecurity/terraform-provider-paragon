@@ -317,7 +317,15 @@ func (r *integrationCredentialsResource) Create(ctx context.Context, req resourc
 	scopesStr := ""
 
 	if integration.Type == "custom" {
-		if plan.OAuth != nil && integration.CustomIntegration != nil && integration.CustomIntegration.AuthenticationType != "oauth" {
+		if integration.CustomIntegration == nil {
+			resp.Diagnostics.AddError(
+				"Missing custom integration configuration",
+				"The integration type is 'custom' but no CustomIntegration configuration was returned by the API",
+			)
+			return
+		}
+
+		if plan.OAuth != nil && integration.CustomIntegration.AuthenticationType != "oauth" {
 			resp.Diagnostics.AddError(
 				"Invalid authentication type",
 				"The 'oauth' block is specified, but the custom integration's authentication type is not 'oauth'",

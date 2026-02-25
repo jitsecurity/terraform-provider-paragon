@@ -14,6 +14,9 @@ import (
 
 // closeBody closes an HTTP response body and logs any error.
 func closeBody(ctx context.Context, resp *http.Response) {
+	if resp == nil || resp.Body == nil {
+		return
+	}
 	if err := resp.Body.Close(); err != nil {
 		tflog.Warn(ctx, "Failed to close response body", map[string]any{"error": err.Error()})
 	}
