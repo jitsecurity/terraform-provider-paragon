@@ -60,7 +60,7 @@ func (c *Client) GetIntegrations(ctx context.Context, projectID string) ([]Integ
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
+	defer closeBody(ctx, resp)
 
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("failed to get integrations with status code: %d", resp.StatusCode)
@@ -103,7 +103,7 @@ func (c *Client) GetCredentials(ctx context.Context, projectID string) ([]Creden
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
+	defer closeBody(ctx, resp)
 
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("failed to get credentials with status code: %d", resp.StatusCode)
@@ -165,7 +165,7 @@ func (c *Client) CreateIntegrationCredentials(ctx context.Context, projectID str
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
+	defer closeBody(ctx, resp)
 
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("failed to create/update integration credentials with status code: %d", resp.StatusCode)
@@ -205,7 +205,7 @@ func (c *Client) GetDecryptedCredential(ctx context.Context, projectID, credID s
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
+	defer closeBody(ctx, resp)
 
 	if resp.StatusCode == http.StatusNotFound {
 		return nil, fmt.Errorf("credential not found with status code: %d", resp.StatusCode)
@@ -237,7 +237,7 @@ func (c *Client) DeleteCredentials(ctx context.Context, projectID, credentialsID
 	if err != nil {
 		return err
 	}
-	defer resp.Body.Close()
+	defer closeBody(ctx, resp)
 
 	if resp.StatusCode == http.StatusNotFound {
 		return nil
@@ -269,7 +269,7 @@ func (c *Client) UpdateIntegrationStatus(ctx context.Context, projectID, integra
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
+	defer closeBody(ctx, resp)
 
 	if resp.StatusCode == http.StatusNotFound {
 		return nil, fmt.Errorf("status code: 404")
@@ -301,7 +301,7 @@ func (c *Client) GetIntegration(ctx context.Context, projectID, integrationID st
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
+	defer closeBody(ctx, resp)
 
 	if resp.StatusCode == http.StatusNotFound {
 		return nil, fmt.Errorf("status code: 404")

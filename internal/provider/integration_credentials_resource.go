@@ -3,11 +3,9 @@ package provider
 import (
 	"context"
 	"fmt"
-	"math/big"
 	"strconv"
 	"strings"
 
-	"github.com/arielb135/terraform-provider-paragon/internal/client"
 	"github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
@@ -19,6 +17,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
+	"github.com/jitsecurity/terraform-provider-paragon/internal/client"
 )
 
 // Ensure the implementation satisfies the expected interfaces.
@@ -184,14 +183,6 @@ func (r *integrationCredentialsResource) validateExtraConfiguration(ctx context.
 						integration.CustomIntegration.AuthenticationType),
 				)
 			}
-		} else {
-			// For non-custom integrations, extra configuration should be used carefully
-			// as it may interfere with the standard integration behavior
-			// This is more of a warning/informational validation
-			if len(elements) > 0 {
-				// Allow extra configuration for non-custom integrations but ensure it's documented
-				// that users should be careful with these settings
-			}
 		}
 	}
 
@@ -213,53 +204,6 @@ func (r *integrationCredentialsResource) getExtraConfigurationKeys(extraConfig t
 	}
 
 	return keys
-}
-
-// convertAPIValueToTerraformValue converts API response values to Terraform attribute values
-func (r *integrationCredentialsResource) convertAPIValueToTerraformValue(ctx context.Context, value interface{}) attr.Value {
-	switch v := value.(type) {
-	case string:
-		return types.StringValue(v)
-	case bool:
-		return types.BoolValue(v)
-	case float64:
-		return types.NumberValue(big.NewFloat(v))
-	case int:
-		return types.NumberValue(big.NewFloat(float64(v)))
-	case int64:
-		return types.NumberValue(big.NewFloat(float64(v)))
-	default:
-		// For unknown types, convert to string as fallback
-		return types.StringValue(fmt.Sprintf("%v", v))
-	}
-}
-
-// extractExtraConfigurationFromAPI filters API response to include only user-specified extra configuration keys
-func (r *integrationCredentialsResource) extractExtraConfigurationFromAPI(ctx context.Context, apiValues map[string]interface{}, originalKeys []string) (types.Map, error) {
-	if len(originalKeys) == 0 {
-		return types.MapNull(types.StringType), nil
-	}
-
-	filteredElements := make(map[string]attr.Value)
-
-	for _, key := range originalKeys {
-		if value, exists := apiValues[key]; exists {
-			// Convert all values to strings for simplicity
-			filteredElements[key] = types.StringValue(fmt.Sprintf("%v", value))
-		}
-	}
-
-	if len(filteredElements) == 0 {
-		return types.MapNull(types.StringType), nil
-	}
-
-	// Create map value
-	mapValue, diags := types.MapValue(types.StringType, filteredElements)
-	if diags.HasError() {
-		return types.MapNull(types.StringType), fmt.Errorf("failed to create map value: %v", diags)
-	}
-
-	return mapValue, nil
 }
 
 // preserveExtraConfigurationStructure preserves the original extra configuration structure while updating values from API
@@ -287,38 +231,6 @@ func (r *integrationCredentialsResource) preserveExtraConfigurationStructure(ctx
 	mapValue, diags := types.MapValue(types.StringType, updatedElements)
 	if diags.HasError() {
 		return types.MapNull(types.StringType), fmt.Errorf("failed to create preserved map value: %v", diags)
-	}
-
-	return mapValue, nil
-}
-
-// extractAllExtraConfigurationFromAPI extracts all non-OAuth keys from API response as extra configuration
-func (r *integrationCredentialsResource) extractAllExtraConfigurationFromAPI(ctx context.Context, apiValues map[string]interface{}) (types.Map, error) {
-	// Define OAuth field names that should be excluded from extra configuration
-	oauthFieldNames := map[string]bool{
-		"clientId":     true,
-		"clientSecret": true,
-		"scopes":       true,
-	}
-
-	filteredElements := make(map[string]attr.Value)
-
-	// Extract all keys that are not OAuth fields
-	for key, value := range apiValues {
-		if !oauthFieldNames[key] {
-			// Convert all values to strings for consistency
-			filteredElements[key] = types.StringValue(fmt.Sprintf("%v", value))
-		}
-	}
-
-	if len(filteredElements) == 0 {
-		return types.MapNull(types.StringType), nil
-	}
-
-	// Create map value
-	mapValue, diags := types.MapValue(types.StringType, filteredElements)
-	if diags.HasError() {
-		return types.MapNull(types.StringType), fmt.Errorf("failed to create map value: %v", diags)
 	}
 
 	return mapValue, nil
@@ -405,6 +317,14 @@ func (r *integrationCredentialsResource) Create(ctx context.Context, req resourc
 	scopesStr := ""
 
 	if integration.Type == "custom" {
+		if integration.CustomIntegration == nil {
+			resp.Diagnostics.AddError(
+				"Missing custom integration configuration",
+				"The integration type is 'custom' but no CustomIntegration configuration was returned by the API",
+			)
+			return
+		}
+
 		if plan.OAuth != nil && integration.CustomIntegration.AuthenticationType != "oauth" {
 			resp.Diagnostics.AddError(
 				"Invalid authentication type",
@@ -665,15 +585,6 @@ func (r *integrationCredentialsResource) Update(ctx context.Context, req resourc
 	validationDiags := r.validateExtraConfiguration(ctx, plan.ExtraConfiguration, integration)
 	resp.Diagnostics.Append(validationDiags...)
 	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	_, err = r.client.GetDecryptedCredential(ctx, projectID, credentialID)
-	if err != nil {
-		resp.Diagnostics.AddError(
-			"Error retrieving decrypted credential",
-			"Could not retrieve decrypted credential, unexpected error: "+err.Error(),
-		)
 		return
 	}
 

@@ -1,13 +1,26 @@
 package client
 
 import (
+	"context"
 	"encoding/json"
-	"github.com/hashicorp/terraform-plugin-framework/types"
-	"io/ioutil"
+	"io"
 	"net/http"
 	"regexp"
 	"strings"
+
+	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/hashicorp/terraform-plugin-log/tflog"
 )
+
+// closeBody closes an HTTP response body and logs any error.
+func closeBody(ctx context.Context, resp *http.Response) {
+	if resp == nil || resp.Body == nil {
+		return
+	}
+	if err := resp.Body.Close(); err != nil {
+		tflog.Warn(ctx, "Failed to close response body", map[string]any{"error": err.Error()})
+	}
+}
 
 type WebhookBody struct {
 	DataType string     `json:"dataType"`
@@ -65,10 +78,6 @@ func ConvertToWebhookAPIFormat(input string) (*WebhookBody, error) {
 	return &apiBody, nil
 }
 
-func escapeNewlines(input string) string {
-	return strings.ReplaceAll(input, "\n", "\\n")
-}
-
 func ConvertPartsToString(body WebhookBody) string {
 	var result strings.Builder
 
@@ -96,11 +105,10 @@ func ConvertStringSliceToTypesStringSlice(slice []string) []types.String {
 }
 
 func formatErrorMessage(resp *http.Response) string {
-	body, err := ioutil.ReadAll(resp.Body)
+	body, err := io.ReadAll(resp.Body)
 	if err != nil {
 		return "Error occurred"
 	}
-	defer resp.Body.Close()
 
 	var errorResponse struct {
 		Message string `json:"message"`

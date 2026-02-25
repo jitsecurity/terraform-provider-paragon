@@ -1,7 +1,7 @@
 terraform {
   required_providers {
     paragon = {
-      source = "arielb135/paragon"
+      source = "jitsecurity/paragon"
     }
   }
 }

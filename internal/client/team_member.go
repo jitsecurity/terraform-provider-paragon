@@ -47,7 +47,7 @@ func (c *Client) GetTeamMembers(ctx context.Context, teamID string) ([]TeamMembe
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
+	defer closeBody(ctx, resp)
 
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("failed to get team members with status code: %d", resp.StatusCode)
@@ -75,7 +75,7 @@ func (c *Client) GetTeamInvites(ctx context.Context, teamID string) ([]TeamInvit
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
+	defer closeBody(ctx, resp)
 
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("failed to get team invites with status code: %d", resp.StatusCode)
@@ -110,7 +110,7 @@ func (c *Client) InviteTeamMember(ctx context.Context, teamID, role, email strin
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
+	defer closeBody(ctx, resp)
 
 	if resp.StatusCode != http.StatusCreated {
 		return nil, fmt.Errorf("failed to invite team member with status code: %d", resp.StatusCode)
@@ -144,7 +144,7 @@ func (c *Client) UpdateTeamMemberRole(ctx context.Context, teamID, memberID, rol
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
+	defer closeBody(ctx, resp)
 
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("failed to update team member role with status code: %d", resp.StatusCode)
@@ -173,7 +173,7 @@ func (c *Client) DeleteTeamMember(ctx context.Context, teamID, memberID string) 
 	if err != nil {
 		return err
 	}
-	defer resp.Body.Close()
+	defer closeBody(ctx, resp)
 
 	if resp.StatusCode == http.StatusNotFound {
 		return fmt.Errorf("status code: %d", http.StatusNotFound)
@@ -222,7 +222,7 @@ func (c *Client) DeleteTeamInvite(ctx context.Context, teamID, inviteID string) 
 	if err != nil {
 		return err
 	}
-	defer resp.Body.Close()
+	defer closeBody(ctx, resp)
 
 	if resp.StatusCode == http.StatusNotFound {
 		return fmt.Errorf("status code: %d", http.StatusNotFound)

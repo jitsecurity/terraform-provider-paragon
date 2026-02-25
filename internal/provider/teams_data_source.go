@@ -4,10 +4,10 @@ package provider
 import (
 	"context"
 
-	"github.com/arielb135/terraform-provider-paragon/internal/client"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/jitsecurity/terraform-provider-paragon/internal/client"
 )
 
 // Ensure the implementation satisfies the expected interfaces.

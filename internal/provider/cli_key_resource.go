@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/arielb135/terraform-provider-paragon/internal/client"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -13,6 +12,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
+	"github.com/jitsecurity/terraform-provider-paragon/internal/client"
 )
 
 // Ensure the implementation satisfies the expected interfaces.

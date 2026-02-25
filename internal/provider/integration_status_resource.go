@@ -5,12 +5,12 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/arielb135/terraform-provider-paragon/internal/client"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/jitsecurity/terraform-provider-paragon/internal/client"
 )
 
 // Ensure the implementation satisfies the expected interfaces.

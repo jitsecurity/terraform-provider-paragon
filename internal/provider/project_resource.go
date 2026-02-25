@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/arielb135/terraform-provider-paragon/internal/client"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -15,6 +14,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
+	"github.com/jitsecurity/terraform-provider-paragon/internal/client"
 )
 
 // Ensure the implementation satisfies the expected interfaces.
@@ -244,11 +244,7 @@ func (r *projectResource) Read(ctx context.Context, req resource.ReadRequest, re
 	state.TeamID = types.StringValue(foundProject.TeamID)
 	state.IsConnectProject = types.BoolValue(foundProject.IsConnectProject)
 	state.IsHidden = types.BoolValue(foundProject.IsHidden)
-	state.AutomateProjectID = state.AutomateProjectID
-
-	// We will take that from state and not read it from server. as this is an unimportant project,
-	// we keep this just for deletion purposes.
-	state.AutomateProjectID = state.AutomateProjectID
+	// AutomateProjectID is kept from state (not read from server) — only used for deletion.
 
 	// Set the refreshed state
 	diags = resp.State.Set(ctx, &state)

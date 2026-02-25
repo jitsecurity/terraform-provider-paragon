@@ -31,7 +31,7 @@ func (c *Client) GetTeams(ctx context.Context) ([]Team, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
+	defer closeBody(ctx, resp)
 
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("failed to get teams with status code: %d", resp.StatusCode)
@@ -59,7 +59,7 @@ func (c *Client) GetTeamByID(ctx context.Context, teamID string) (*Team, error) 
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
+	defer closeBody(ctx, resp)
 
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("failed to get team with status code: %d", resp.StatusCode)

@@ -49,7 +49,7 @@ func (c *Client) CreateEnvironmentSecret(ctx context.Context, projectID, key, va
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
+	defer closeBody(ctx, resp)
 
 	if resp.StatusCode != http.StatusCreated {
 		return nil, fmt.Errorf("failed to create environment secret with status code: %d", resp.StatusCode)
@@ -77,7 +77,7 @@ func (c *Client) GetEnvironmentSecrets(ctx context.Context, projectID string) ([
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
+	defer closeBody(ctx, resp)
 
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("failed to get environment secrets with status code: %d", resp.StatusCode)
@@ -112,7 +112,7 @@ func (c *Client) UpdateEnvironmentSecret(ctx context.Context, projectID, secretI
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
+	defer closeBody(ctx, resp)
 
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("failed to update environment secret with status code: %d", resp.StatusCode)
@@ -140,7 +140,7 @@ func (c *Client) DeleteEnvironmentSecret(ctx context.Context, projectID, secretI
 	if err != nil {
 		return err
 	}
-	defer resp.Body.Close()
+	defer closeBody(ctx, resp)
 
 	if resp.StatusCode != http.StatusOK {
 		return fmt.Errorf("failed to delete environment secret with status code: %d", resp.StatusCode)

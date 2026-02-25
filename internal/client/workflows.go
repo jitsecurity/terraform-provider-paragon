@@ -53,7 +53,7 @@ func (c *Client) GetWorkflows(ctx context.Context, projectID, integrationID stri
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
+	defer closeBody(ctx, resp)
 
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("failed to get workflows with status code: %d", resp.StatusCode)

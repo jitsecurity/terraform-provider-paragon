@@ -72,7 +72,7 @@ func (c *Client) CreateOrUpdateEventDestination(ctx context.Context, projectID, 
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
+	defer closeBody(ctx, resp)
 
 	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusCreated {
 		return nil, fmt.Errorf("failed to create/update event destination with status code: %d", resp.StatusCode)
@@ -105,7 +105,7 @@ func (c *Client) GetEventDestination(ctx context.Context, projectID, eventID str
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
+	defer closeBody(ctx, resp)
 
 	if resp.StatusCode == http.StatusNotFound {
 		return nil, fmt.Errorf("event destination not found with status code: %d", resp.StatusCode)
@@ -137,13 +137,13 @@ func (c *Client) DeleteEventDestination(ctx context.Context, projectID, eventID 
 	if err != nil {
 		return err
 	}
-	defer resp.Body.Close()
+	defer closeBody(ctx, resp)
 
 	if resp.StatusCode == http.StatusNotFound {
 		return nil
 	}
 
-	if resp.StatusCode != http.StatusOK {
+	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusNoContent {
 		return fmt.Errorf("failed to delete event destination with status code: %d", resp.StatusCode)
 	}
 

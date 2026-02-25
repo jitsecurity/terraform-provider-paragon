@@ -6,13 +6,13 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/arielb135/terraform-provider-paragon/internal/client"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/jitsecurity/terraform-provider-paragon/internal/client"
 )
 
 // Ensure the implementation satisfies the expected interfaces.
@@ -168,6 +168,15 @@ func (r *eventsDestinationResource) Create(ctx context.Context, req resource.Cre
 			},
 		})
 	} else if plan.Webhook != nil {
+		var apiBody *client.WebhookBody
+		apiBody, err = client.ConvertToWebhookAPIFormat(plan.Webhook.Body.ValueString())
+		if err != nil {
+			resp.Diagnostics.AddError(
+				"Error converting webhook body",
+				err.Error(),
+			)
+			return
+		}
 
 		var headers []client.WebhookHeader
 		if len(plan.Webhook.Headers) > 0 {
@@ -177,14 +186,6 @@ func (r *eventsDestinationResource) Create(ctx context.Context, req resource.Cre
 					Value: value,
 				})
 			}
-		}
-		apiBody, err := client.ConvertToWebhookAPIFormat(plan.Webhook.Body.ValueString())
-		if err != nil {
-			resp.Diagnostics.AddError(
-				"Error converting webhook body",
-				err.Error(),
-			)
-			return
 		}
 
 		eventConfig := client.EventConfiguration{
@@ -279,7 +280,7 @@ func (r *eventsDestinationResource) Read(ctx context.Context, req resource.ReadR
 			Body: types.StringValue(body),
 		}
 
-		if headers != nil && len(headers) > 0 {
+		if len(headers) > 0 {
 			state.Webhook.Headers = headers
 		} else {
 			state.Webhook.Headers = nil
@@ -315,6 +316,14 @@ func (r *eventsDestinationResource) Update(ctx context.Context, req resource.Upd
 		return
 	}
 
+	if plan.Email == nil && plan.Webhook == nil {
+		resp.Diagnostics.AddError(
+			"Invalid configuration",
+			"Either email or webhook block must be provided.",
+		)
+		return
+	}
+
 	// Convert events from types.List to []string
 	events := make([]string, len(plan.Events.Elements()))
 	for i, event := range plan.Events.Elements() {
@@ -333,7 +342,8 @@ func (r *eventsDestinationResource) Update(ctx context.Context, req resource.Upd
 			},
 		})
 	} else if plan.Webhook != nil {
-		apiBody, err := client.ConvertToWebhookAPIFormat(plan.Webhook.Body.ValueString())
+		var apiBody *client.WebhookBody
+		apiBody, err = client.ConvertToWebhookAPIFormat(plan.Webhook.Body.ValueString())
 		if err != nil {
 			resp.Diagnostics.AddError(
 				"Error converting webhook body",

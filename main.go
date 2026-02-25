@@ -5,8 +5,8 @@ import (
 	"flag"
 	"log"
 
-	"github.com/arielb135/terraform-provider-paragon/internal/provider"
 	"github.com/hashicorp/terraform-plugin-framework/providerserver"
+	"github.com/jitsecurity/terraform-provider-paragon/internal/provider"
 )
 
 // Run "go generate" to format example terraform files and generate the docs for the registry/website
@@ -35,8 +35,7 @@ func main() {
 	flag.Parse()
 
 	opts := providerserver.ServeOpts{
-		// TODO: Update this string with the published name of your provider.
-		Address: "registry.terraform.io/arielb135/paragon",
+		Address: "registry.terraform.io/jitsecurity/paragon",
 		Debug:   debug,
 	}
 

@@ -61,7 +61,7 @@ func (c *Client) CreateProject(ctx context.Context, organizationID, projectName 
 	if err != nil {
 		return nil, nil, err
 	}
-	defer resp.Body.Close()
+	defer closeBody(ctx, resp)
 
 	if resp.StatusCode != http.StatusCreated {
 		return nil, nil, fmt.Errorf("failed to create project with status code: %d", resp.StatusCode)
@@ -125,7 +125,7 @@ func (c *Client) GetProjects(ctx context.Context, teamID string) ([]Project, err
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
+	defer closeBody(ctx, resp)
 
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("failed to get projects for team_id %s with status code: %d", teamID, resp.StatusCode)
@@ -153,7 +153,7 @@ func (c *Client) GetProjectByID(ctx context.Context, projectID, teamID string) (
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
+	defer closeBody(ctx, resp)
 
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("failed to get project with status code: %d", resp.StatusCode)
@@ -191,7 +191,7 @@ func (c *Client) UpdateProjectTitle(ctx context.Context, projectID, teamID, newT
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
+	defer closeBody(ctx, resp)
 
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("failed to update project title with status code: %d", resp.StatusCode)
@@ -219,7 +219,7 @@ func (c *Client) DeleteProject(ctx context.Context, projectID, teamID string) er
 	if err != nil {
 		return err
 	}
-	defer resp.Body.Close()
+	defer closeBody(ctx, resp)
 
 	tflog.Debug(ctx, fmt.Sprintf("delete response: %d", resp.StatusCode))
 	if resp.StatusCode != http.StatusOK {
