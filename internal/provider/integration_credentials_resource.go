@@ -317,7 +317,7 @@ func (r *integrationCredentialsResource) Create(ctx context.Context, req resourc
 	scopesStr := ""
 
 	if integration.Type == "custom" {
-		if plan.OAuth != nil && integration.CustomIntegration.AuthenticationType != "oauth" {
+		if plan.OAuth != nil && integration.CustomIntegration != nil && integration.CustomIntegration.AuthenticationType != "oauth" {
 			resp.Diagnostics.AddError(
 				"Invalid authentication type",
 				"The 'oauth' block is specified, but the custom integration's authentication type is not 'oauth'",
@@ -577,15 +577,6 @@ func (r *integrationCredentialsResource) Update(ctx context.Context, req resourc
 	validationDiags := r.validateExtraConfiguration(ctx, plan.ExtraConfiguration, integration)
 	resp.Diagnostics.Append(validationDiags...)
 	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	_, err = r.client.GetDecryptedCredential(ctx, projectID, credentialID)
-	if err != nil {
-		resp.Diagnostics.AddError(
-			"Error retrieving decrypted credential",
-			"Could not retrieve decrypted credential, unexpected error: "+err.Error(),
-		)
 		return
 	}
 

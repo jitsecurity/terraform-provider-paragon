@@ -102,7 +102,6 @@ func ConvertStringSliceToTypesStringSlice(slice []string) []types.String {
 }
 
 func formatErrorMessage(resp *http.Response) string {
-	defer resp.Body.Close() //nolint:errcheck
 	body, err := io.ReadAll(resp.Body)
 	if err != nil {
 		return "Error occurred"
